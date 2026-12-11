@@ -1,0 +1,12 @@
+{
+  "name": "breathe-easy",
+  "version": "0.1.0",
+  "description": "Air quality, pollen and UV guidance for students with asthma or allergies.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "npx --yes serve .",
+    "test": "node --test"
+  },
+  "license": "MIT"
+}

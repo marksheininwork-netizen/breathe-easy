@@ -1,0 +1,137 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  aqiLevel,
+  uvLevel,
+  pollenLevel,
+  airTempLevel,
+  hourRisk,
+  bestWindow,
+  periodLevels,
+  tips,
+} from "../js/risk.js";
+import { mergeHourly, getForecast, searchPlaces, localHourIso } from "../js/api.js";
+
+const asthmaOnly = { asthma: true, allergies: false };
+const both = { asthma: true, allergies: true };
+const neither = { asthma: false, allergies: false };
+
+test("AQI bands are stricter for people with asthma", () => {
+  assert.equal(aqiLevel(40, true), 0);
+  assert.equal(aqiLevel(75, true), 1);
+  assert.equal(aqiLevel(75, false), 0);
+  assert.equal(aqiLevel(120, true), 2);
+  assert.equal(aqiLevel(160, true), 3);
+  assert.equal(aqiLevel(null, true), null);
+});
+
+test("UV follows the WHO scale", () => {
+  assert.deepEqual([1, 3, 6, 8, 11].map(uvLevel), [0, 1, 2, 3, 3]);
+});
+
+test("pollen bands differ by plant group", () => {
+  assert.equal(pollenLevel(10, "grass"), 1);
+  assert.equal(pollenLevel(10, "tree"), 0);
+  assert.equal(pollenLevel(60, "weed"), 2);
+  assert.equal(pollenLevel(2000, "tree"), 3);
+});
+
+test("cold and hot humid air raise the asthma level", () => {
+  assert.equal(airTempLevel(10, 50), 0);
+  assert.equal(airTempLevel(-2, 50), 1);
+  assert.equal(airTempLevel(-12, 50), 2);
+  assert.equal(airTempLevel(31, 75), 2);
+});
+
+test("UV alone never makes breathing risk High", () => {
+  const r = hourRisk({ time: "2026-12-11T12:00", us_aqi: 20, uv_index: 9 }, neither);
+  assert.equal(r.level, 1);
+  assert.ok(r.factors.some((f) => f.key === "uv" && f.level === 3));
+});
+
+test("pollen only counts when the student has allergies", () => {
+  const hour = { time: "2026-12-11T12:00", us_aqi: 20, grass_pollen: 50, temperature_2m: 15 };
+  assert.equal(hourRisk(hour, asthmaOnly).level, 0);
+  assert.equal(hourRisk(hour, both).level, 2);
+});
+
+test("best window finds the longest run of the lowest level", () => {
+  const levels = { 7: 2, 8: 2, 9: 0, 10: 0, 11: 1, 12: 0, 13: 0, 14: 0, 15: 1 };
+  const risks = Object.entries(levels).map(([h, level]) => ({
+    time: `2026-12-11T${String(h).padStart(2, "0")}:00`,
+    level,
+    factors: [],
+  }));
+  assert.deepEqual(bestWindow(risks, 7, 21), { level: 0, fromHour: 12, toHour: 15 });
+  assert.equal(bestWindow(risks, 22, 23), null);
+});
+
+test("school day periods take the worst hour in each period", () => {
+  const risks = [7, 8, 11, 12, 13, 15, 16, 17].map((h) => ({
+    time: `2026-12-11T${String(h).padStart(2, "0")}:00`,
+    level: h === 8 ? 2 : 0,
+    factors: h === 8 ? [{ key: "aqi", label: "Air quality", level: 2 }] : [],
+  }));
+  const [walk, lunch, after] = periodLevels(risks);
+  assert.equal(walk.level, 2);
+  assert.equal(walk.mainFactor, "Air quality");
+  assert.equal(lunch.level, 0);
+  assert.equal(after.level, 0);
+});
+
+test("tips always include the asthma plan reminder and never dosing", () => {
+  const day = [hourRisk({ time: "2026-12-11T12:00", us_aqi: 130, temperature_2m: -3 }, asthmaOnly)];
+  const out = tips(day, asthmaOnly);
+  assert.ok(out[0].includes("asthma action plan"));
+  assert.ok(out.some((t) => t.includes("indoor PE")));
+  assert.ok(out.some((t) => t.includes("Cold air")));
+  assert.ok(out.every((t) => !/\b(puffs?|mg|dose)\b/i.test(t)));
+});
+
+test("mergeHourly joins air and weather by time", () => {
+  const air = { hourly: { time: ["2026-12-11T00:00", "2026-12-11T01:00"], us_aqi: [30, 40], uv_index: [0, 0] } };
+  const weather = { hourly: { time: ["2026-12-11T00:00", "2026-12-11T01:00"], temperature_2m: [2, 1] } };
+  assert.deepEqual(mergeHourly(air, weather), [
+    { time: "2026-12-11T00:00", us_aqi: 30, uv_index: 0, temperature_2m: 2 },
+    { time: "2026-12-11T01:00", us_aqi: 40, uv_index: 0, temperature_2m: 1 },
+  ]);
+});
+
+function fakeFetch(routes) {
+  return async (url) => {
+    const host = new URL(url).host;
+    const body = routes[host];
+    return { ok: body !== undefined, status: body ? 200 : 404, json: async () => body ?? {} };
+  };
+}
+
+test("getForecast asks both feeds and reports when pollen is missing", async () => {
+  const f = fakeFetch({
+    "air-quality-api.open-meteo.com": {
+      timezone: "America/New_York",
+      hourly: { time: ["2026-12-11T09:00"], us_aqi: [55], grass_pollen: [null] },
+    },
+    "api.open-meteo.com": { hourly: { time: ["2026-12-11T09:00"], temperature_2m: [3] } },
+  });
+  const result = await getForecast({ latitude: 40.78, longitude: -73.97 }, f);
+  assert.equal(result.timezone, "America/New_York");
+  assert.equal(result.hasPollen, false);
+  assert.equal(result.hours[0].us_aqi, 55);
+});
+
+test("searchPlaces maps geocoding results", async () => {
+  const f = fakeFetch({
+    "geocoding-api.open-meteo.com": {
+      results: [{ name: "Brooklyn", admin1: "New York", country: "United States", latitude: 40.65, longitude: -73.95 }],
+    },
+  });
+  assert.deepEqual(await searchPlaces("Brooklyn", f), [
+    { name: "Brooklyn", region: "New York, United States", latitude: 40.65, longitude: -73.95 },
+  ]);
+});
+
+test("localHourIso gives the place's local hour", () => {
+  const now = new Date("2026-12-11T15:30:00Z");
+  assert.equal(localHourIso("America/New_York", now), "2026-12-11T10:00");
+  assert.equal(localHourIso("Europe/Riga", now), "2026-12-11T17:00");
+});

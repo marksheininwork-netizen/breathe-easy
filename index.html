@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Breathe Easy: air, pollen and UV for students with asthma or allergies</title>
+    <meta
+      name="description"
+      content="See when the air is easiest to breathe today, with simple tips for students with asthma or allergies."
+    />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>" />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to today's air</a>
+    <header class="top">
+      <h1>Breathe Easy</h1>
+      <p class="tagline">When is the air easiest to breathe today?</p>
+    </header>
+
+    <main id="main">
+      <section class="panel" aria-labelledby="setup-title">
+        <h2 id="setup-title">About you</h2>
+        <fieldset class="chips">
+          <legend>What should I look out for?</legend>
+          <label class="chip"><input type="checkbox" id="asthma" checked /> Asthma</label>
+          <label class="chip"><input type="checkbox" id="allergies" checked /> Pollen allergy</label>
+        </fieldset>
+
+        <form id="search" class="search" role="search">
+          <label for="place">Where are you?</label>
+          <div class="search-row">
+            <input id="place" name="place" type="search" autocomplete="off" placeholder="City or town, e.g. Brooklyn" />
+            <button type="submit">Search</button>
+          </div>
+          <button type="button" id="locate" class="link-button">Use my location</button>
+        </form>
+        <ul id="places" class="places" aria-label="Matching places"></ul>
+      </section>
+
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+
+      <section id="today" class="today" hidden aria-labelledby="now-title">
+        <div id="now" class="now-card">
+          <p class="where" id="where"></p>
+          <h2 id="now-title">Right now: <span id="now-level"></span></h2>
+          <p id="now-summary" class="now-summary"></p>
+          <ul id="factors" class="factors" aria-label="What makes up today's level"></ul>
+        </div>
+
+        <div class="panel">
+          <h2>Best time to be outside</h2>
+          <p id="best" class="best"></p>
+        </div>
+
+        <div class="panel">
+          <h2>Your school day</h2>
+          <ul id="school" class="school"></ul>
+        </div>
+
+        <div class="panel">
+          <h2>Hour by hour</h2>
+          <ol id="hours" class="hours" aria-label="Hour by hour levels for the rest of today"></ol>
+          <ul class="legend" aria-hidden="true">
+            <li><span class="dot l0"></span> Low</li>
+            <li><span class="dot l1"></span> Moderate</li>
+            <li><span class="dot l2"></span> High</li>
+            <li><span class="dot l3"></span> Very high</li>
+          </ul>
+        </div>
+
+        <div class="panel">
+          <h2>Tips for today</h2>
+          <ul id="tips" class="tips"></ul>
+          <p id="pollen-note" class="note" hidden>
+            Pollen forecasts are only available for Europe right now, so pollen isn't counted for this place.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>
+        Breathe Easy gives general information, not medical advice. If your symptoms get worse, follow your asthma
+        action plan and talk to a parent, school nurse or doctor. In an emergency, call your local emergency number.
+      </p>
+      <p>
+        Weather and air quality data by <a href="https://open-meteo.com/">Open-Meteo.com</a>, with air quality from
+        the Copernicus Atmosphere Monitoring Service (CAMS).
+      </p>
+    </footer>
+
+    <script type="module" src="js/app.js"></script>
+  </body>
+</html>
