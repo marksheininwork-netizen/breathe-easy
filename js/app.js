@@ -6,6 +6,8 @@ import {
   bestWindow,
   periodLevels,
   tips,
+  schoolDay,
+  DEFAULT_SCHOOL,
 } from "./risk.js";
 import { searchPlaces, getForecast, localHourIso } from "./api.js";
 
@@ -14,13 +16,14 @@ const STORE = "breathe-easy:v1";
 
 const state = {
   profile: { asthma: true, allergies: true },
+  school: { ...DEFAULT_SCHOOL },
   place: null,
   forecast: null,
 };
 
 function save() {
   try {
-    localStorage.setItem(STORE, JSON.stringify({ profile: state.profile, place: state.place }));
+    localStorage.setItem(STORE, JSON.stringify({ profile: state.profile, school: state.school, place: state.place }));
   } catch {
     // private mode or storage full: the app still works without saving
   }
@@ -30,6 +33,7 @@ function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORE) || "null");
     if (saved?.profile) state.profile = { ...state.profile, ...saved.profile };
+    if (saved?.school) state.school = { ...state.school, ...saved.school };
     if (saved?.place) state.place = saved.place;
   } catch {
     // ignore broken saved data
@@ -172,9 +176,9 @@ function render() {
     : "There's no forecast for daytime hours yet.";
 
   // School day (uses today's whole day so the morning still shows in the afternoon)
-  const schoolDay = todayRisks.length ? todayRisks : risks;
+  const schoolHours = todayRisks.length ? todayRisks : risks;
   $("school").replaceChildren(
-    ...periodLevels(schoolDay).map((p) => {
+    ...periodLevels(schoolHours, schoolDay(state.school)).map((p) => {
       if (p.level == null) return li(`${p.label}: no data`, "period");
       const why = p.mainFactor ? `, mostly ${p.mainFactor.toLowerCase()}` : "";
       return li(`${p.label} (${hourLabel(p.from)} to ${hourLabel(p.to)}): ${LEVELS[p.level].word}${why}`, `period l${p.level}`);
@@ -215,6 +219,22 @@ function init() {
   for (const key of ["asthma", "allergies"]) {
     $(key).addEventListener("change", () => {
       state.profile[key] = $(key).checked;
+      save();
+      if (state.forecast) render();
+    });
+  }
+  const hourRanges = { start: [6, 11], lunch: [10, 14], end: [12, 18] };
+  for (const [key, [from, to]] of Object.entries(hourRanges)) {
+    const select = $(`school-${key}`);
+    for (let h = from; h <= to; h++) {
+      const option = document.createElement("option");
+      option.value = String(h);
+      option.textContent = hourLabel(h);
+      select.append(option);
+    }
+    select.value = String(state.school[key]);
+    select.addEventListener("change", () => {
+      state.school[key] = Number(select.value);
       save();
       if (state.forecast) render();
     });

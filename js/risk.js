@@ -162,12 +162,28 @@ export function bestWindow(risks, fromHour = 7, toHour = 21) {
   return { level: lowest, ...best };
 }
 
-// The parts of a school day a student is most often outside.
-export const SCHOOL_DAY = [
-  { label: "Walk to school", from: 7, to: 9 },
-  { label: "Lunch and recess", from: 11, to: 14 },
-  { label: "After school", from: 15, to: 18 },
-];
+// The parts of a school day a student is most often outside, built from
+// the student's own times (whole hours, 24-hour clock).
+export const DEFAULT_SCHOOL = { start: 8, lunch: 12, end: 15 };
+
+export function schoolDay(times = DEFAULT_SCHOOL) {
+  const start = clampHour(times.start, DEFAULT_SCHOOL.start);
+  const end = Math.max(start + 1, clampHour(times.end, DEFAULT_SCHOOL.end));
+  let lunch = clampHour(times.lunch, DEFAULT_SCHOOL.lunch);
+  if (lunch < start || lunch >= end) lunch = Math.min(end - 1, Math.max(start, DEFAULT_SCHOOL.lunch));
+  return [
+    { label: "Walk to school", from: Math.max(0, start - 1), to: start },
+    { label: "Lunch and recess", from: lunch, to: lunch + 1 },
+    { label: "After school", from: end, to: Math.min(24, end + 2) },
+  ];
+}
+
+function clampHour(h, fallback) {
+  const n = Number(h);
+  return Number.isInteger(n) && n >= 0 && n <= 23 ? n : fallback;
+}
+
+export const SCHOOL_DAY = schoolDay();
 
 export function periodLevels(risks, periods = SCHOOL_DAY) {
   return periods.map((p) => {

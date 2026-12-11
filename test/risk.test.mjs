@@ -9,6 +9,7 @@ import {
   bestWindow,
   periodLevels,
   tips,
+  schoolDay,
 } from "../js/risk.js";
 import { mergeHourly, getForecast, searchPlaces, localHourIso } from "../js/api.js";
 
@@ -72,7 +73,7 @@ test("school day periods take the worst hour in each period", () => {
     level: h === 8 ? 2 : 0,
     factors: h === 8 ? [{ key: "aqi", label: "Air quality", level: 2 }] : [],
   }));
-  const [walk, lunch, after] = periodLevels(risks);
+  const [walk, lunch, after] = periodLevels(risks, schoolDay({ start: 9, lunch: 12, end: 15 }));
   assert.equal(walk.level, 2);
   assert.equal(walk.mainFactor, "Air quality");
   assert.equal(lunch.level, 0);
@@ -134,4 +135,23 @@ test("localHourIso gives the place's local hour", () => {
   const now = new Date("2026-12-11T15:30:00Z");
   assert.equal(localHourIso("America/New_York", now), "2026-12-11T10:00");
   assert.equal(localHourIso("Europe/Riga", now), "2026-12-11T17:00");
+});
+
+test("school day follows the student's own times", () => {
+  assert.deepEqual(
+    schoolDay({ start: 8, lunch: 12, end: 15 }).map((p) => [p.from, p.to]),
+    [[7, 8], [12, 13], [15, 17]],
+  );
+  assert.deepEqual(
+    schoolDay({ start: 9, lunch: 13, end: 16 }).map((p) => [p.from, p.to]),
+    [[8, 9], [13, 14], [16, 18]],
+  );
+});
+
+test("school day fixes impossible times instead of breaking", () => {
+  const [walk, lunch, after] = schoolDay({ start: 10, lunch: 7, end: 9 });
+  assert.equal(walk.to, 10);
+  assert.ok(after.from > walk.to);
+  assert.ok(lunch.from >= 10 && lunch.from < after.from);
+  assert.deepEqual(schoolDay({ start: "x" }).map((p) => p.from), [7, 12, 15]);
 });

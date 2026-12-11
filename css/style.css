@@ -78,6 +78,18 @@ legend { margin-bottom: 6px; color: var(--muted); }
 }
 .chip:has(input:checked) { border-color: var(--accent); background: var(--l0-bg); }
 
+.times { display: flex; flex-wrap: wrap; gap: 12px; }
+.times legend { width: 100%; }
+.times label { display: inline-flex; align-items: center; gap: 6px; }
+select {
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+}
+
 .search label { display: block; margin-bottom: 6px; color: var(--muted); }
 .search-row { display: flex; gap: 8px; }
 input[type="search"] {

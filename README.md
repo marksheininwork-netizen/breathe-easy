@@ -6,7 +6,7 @@ Breathe Easy is a small web app for students with asthma or pollen allergies. Pi
 
 - **Right now:** one clear level (Low, Moderate, High or Very high) and what is driving it, such as air quality, cold air or pollen.
 - **Best time to be outside:** the longest stretch of today with the lowest level, so you can plan a walk, practice or PE.
-- **Your school day:** the level for the walk to school, lunch and recess, and after school.
+- **Your school day:** the level for the walk to school, lunch and recess, and after school, using the start, lunch and end times the student picks.
 - **Hour by hour:** a simple bar for every hour left today, with the level written out, not only shown in color.
 - **Tips for today:** short, practical advice that changes with the forecast, like taking indoor PE on a bad air day or wearing a scarf in cold air.
 
@@ -49,14 +49,14 @@ The tests cover the risk bands, the best-window search, the school day periods, 
 
 ## Limits
 
-- Pollen forecasts from Open-Meteo cover Europe only, so outside Europe the app says pollen isn't counted.
+- Pollen forecasts from Open-Meteo cover Europe only, so outside Europe the app says pollen isn't counted. The free US pollen sources we found all need an API key, so that is left for later.
 - Forecasts are models, not measurements at your school gate.
 - Breathe Easy gives general information, not medical advice. Students should follow their own asthma action plan.
 
 ## Next ideas
 
 - A pollen source for North America.
-- Let students set their own school hours and PE days.
+- Let students mark their PE days.
 - A morning notification with the day's level and best window.
 - Languages other than English.
 
