@@ -245,3 +245,143 @@ export function tips(dayRisks, profile) {
   }
   return out;
 }
+
+// ---------- v2: days, activities, verdicts ----------
+
+// Activities a student might plan. "effort" makes the advice stricter:
+// hard exercise means breathing more air, faster, through the mouth.
+export const ACTIVITIES = {
+  walk: { label: "Walk to school", hours: 1, effort: 1, icon: "🚶" },
+  recess: { label: "Recess or lunch outside", hours: 1, effort: 1, icon: "🏀" },
+  pe: { label: "PE or sports practice", hours: 2, effort: 2, icon: "⚽" },
+  run: { label: "Run or bike ride", hours: 1, effort: 2, icon: "🏃" },
+  park: { label: "Time at the park", hours: 3, effort: 1, icon: "🌳" },
+  study: { label: "Study outside", hours: 2, effort: 0, icon: "📚" },
+};
+
+// Hard exercise counts as one level worse, capped at Very high.
+export function levelForEffort(level, effort) {
+  if (level == null) return null;
+  return effort >= 2 && level >= 1 ? Math.min(3, level + 1) : level;
+}
+
+// Best block of `hours` consecutive hours between fromHour and toHour on one
+// day: the block whose worst hour is lowest, then the lowest total, then the earliest.
+export function bestSlot(dayRisks, hours = 1, fromHour = 7, toHour = 21) {
+  const inRange = dayRisks
+    .filter((r) => hourOf(r.time) >= fromHour && hourOf(r.time) < toHour)
+    .sort((a, b) => a.time.localeCompare(b.time));
+  let best = null;
+  for (let i = 0; i + hours <= inRange.length; i++) {
+    const block = inRange.slice(i, i + hours);
+    const contiguous = block.every((r, j) => j === 0 || hourOf(r.time) === hourOf(block[j - 1].time) + 1);
+    if (!contiguous) continue;
+    const worst = Math.max(...block.map((r) => r.level));
+    const total = block.reduce((s, r) => s + r.level, 0);
+    if (!best || worst < best.level || (worst === best.level && total < best.total)) {
+      best = { fromHour: hourOf(block[0].time), toHour: hourOf(block[0].time) + hours, level: worst, total };
+    }
+  }
+  return best;
+}
+
+export const VERDICTS = [
+  { title: "Go for it", text: "The air is easy to breathe. Enjoy being outside." },
+  { title: "Take it easier", text: "It's fine to go out. Pace yourself and keep your inhaler close." },
+  { title: "Keep it short", text: "Short trips are okay. Move hard exercise indoors if you can." },
+  { title: "Stay in if you can", text: "Plan indoor activities and follow your action plan if you feel symptoms." },
+];
+
+export function verdict(level, effort = 1) {
+  return VERDICTS[levelForEffort(level, effort) ?? 0];
+}
+
+// One summary per day for the week view (daytime hours only, 7 AM to 9 PM).
+export function dailySummaries(risks, hours = []) {
+  const byDate = new Map();
+  risks.forEach((r, i) => {
+    const d = dateOf(r.time);
+    if (!byDate.has(d)) byDate.set(d, []);
+    byDate.get(d).push({ risk: r, hour: hours[i] || {} });
+  });
+  return [...byDate.entries()].map(([date, items]) => {
+    const day = items.filter(({ risk }) => hourOf(risk.time) >= 7 && hourOf(risk.time) < 21);
+    const use = day.length ? day : items;
+    const level = Math.max(...use.map(({ risk }) => risk.level));
+    const nums = (k) => use.map(({ hour }) => hour[k]).filter((v) => v != null);
+    const max = (k) => (nums(k).length ? Math.max(...nums(k)) : null);
+    const min = (k) => (nums(k).length ? Math.min(...nums(k)) : null);
+    const top = use
+      .flatMap(({ risk }) => risk.factors)
+      .filter((f) => f.key !== "uv")
+      .sort((a, b) => b.level - a.level)[0];
+    const window = bestWindow(use.map(({ risk }) => risk), 7, 21);
+    return {
+      date,
+      level,
+      peakAqi: max("us_aqi"),
+      tempMax: max("temperature_2m"),
+      tempMin: min("temperature_2m"),
+      uvMax: max("uv_index"),
+      rainMax: max("precipitation_probability"),
+      mainFactor: level > 0 && top && top.level > 0 ? top.label : null,
+      window,
+    };
+  });
+}
+
+// Air quality as a 0-100 "breathe score" (100 = cleanest), for the gauge.
+export function breatheScore(aqi) {
+  if (aqi == null) return null;
+  return Math.max(0, Math.min(100, Math.round(100 - aqi / 2)));
+}
+
+// ---------- v2: symptom diary insights ----------
+
+// entries: [{ date, feeling: 0 good | 1 okay | 2 bad, inhaler: number, level }]
+export function diaryInsights(entries) {
+  const withLevel = entries.filter((e) => e.level != null && e.feeling != null);
+  const out = { count: entries.length, streak: diaryStreak(entries), byLevel: [], message: null };
+  for (const lvl of [0, 1, 2, 3]) {
+    const group = withLevel.filter((e) => e.level === lvl);
+    if (group.length) {
+      out.byLevel.push({
+        level: lvl,
+        days: group.length,
+        badShare: group.filter((e) => e.feeling === 2).length / group.length,
+        avgInhaler: group.reduce((s, e) => s + (e.inhaler || 0), 0) / group.length,
+      });
+    }
+  }
+  const low = out.byLevel.find((b) => b.level === 0);
+  const higher = out.byLevel.filter((b) => b.level >= 1);
+  const hiDays = higher.reduce((s, b) => s + b.days, 0);
+  if (withLevel.length < 5) {
+    out.message = `Log ${5 - withLevel.length} more day${5 - withLevel.length === 1 ? "" : "s"} to see how the air affects you.`;
+  } else if (low && hiDays) {
+    const hiBad = higher.reduce((s, b) => s + b.badShare * b.days, 0) / hiDays;
+    if (hiBad > low.badShare + 0.15) {
+      out.message = "You've felt worse on days with poorer air. Planning around the best hours may really help you.";
+    } else {
+      out.message = "So far the air level doesn't seem to change how you feel much. Keep logging to be sure.";
+    }
+  } else {
+    out.message = "Keep logging on different kinds of days to spot a pattern.";
+  }
+  return out;
+}
+
+export function diaryStreak(entries, today = null) {
+  const dates = new Set(entries.map((e) => e.date));
+  let d = today || [...dates].sort().pop();
+  if (!d) return 0;
+  let n = 0;
+  while (dates.has(d)) {
+    n++;
+    const t = new Date(`${d}T12:00:00Z`);
+    if (Number.isNaN(t.getTime())) break;
+    t.setUTCDate(t.getUTCDate() - 1);
+    d = t.toISOString().slice(0, 10);
+  }
+  return n;
+}

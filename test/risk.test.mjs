@@ -155,3 +155,62 @@ test("school day fixes impossible times instead of breaking", () => {
   assert.ok(lunch.from >= 10 && lunch.from < after.from);
   assert.deepEqual(schoolDay({ start: "x" }).map((p) => p.from), [7, 12, 15]);
 });
+
+// ---------- v2 tests ----------
+import { bestSlot, levelForEffort, verdict, dailySummaries, breatheScore, diaryInsights, diaryStreak } from "../js/risk.js";
+
+const mk = (h, level, day = "2026-12-14") => ({ time: `${day}T${String(h).padStart(2, "0")}:00`, level, factors: [] });
+
+test("bestSlot picks the block with the lowest worst hour", () => {
+  const risks = [mk(7, 2), mk(8, 1), mk(9, 0), mk(10, 0), mk(11, 1)];
+  assert.deepEqual(bestSlot(risks, 2), { fromHour: 9, toHour: 11, level: 0, total: 0 });
+});
+
+test("bestSlot skips blocks with a gap in the hours", () => {
+  const risks = [mk(7, 0), mk(9, 0), mk(10, 1)];
+  assert.deepEqual(bestSlot(risks, 2), { fromHour: 9, toHour: 11, level: 1, total: 1 });
+});
+
+test("hard exercise makes the level one step stricter", () => {
+  assert.equal(levelForEffort(0, 2), 0);
+  assert.equal(levelForEffort(1, 2), 2);
+  assert.equal(levelForEffort(3, 2), 3);
+  assert.equal(levelForEffort(1, 1), 1);
+  assert.equal(verdict(1, 2).title, "Keep it short");
+});
+
+test("dailySummaries groups by day and uses daytime hours", () => {
+  const hours = [
+    { time: "2026-12-14T03:00", us_aqi: 160, temperature_2m: 2 },
+    { time: "2026-12-14T10:00", us_aqi: 40, temperature_2m: 8 },
+    { time: "2026-12-15T10:00", us_aqi: 70, temperature_2m: 5 },
+  ];
+  const risks = [mk(3, 3), mk(10, 0), mk(10, 1, "2026-12-15")];
+  const days = dailySummaries(risks, hours);
+  assert.equal(days.length, 2);
+  assert.equal(days[0].level, 0);
+  assert.equal(days[0].peakAqi, 40);
+  assert.equal(days[1].level, 1);
+});
+
+test("breatheScore turns AQI into 0-100", () => {
+  assert.equal(breatheScore(0), 100);
+  assert.equal(breatheScore(100), 50);
+  assert.equal(breatheScore(300), 0);
+  assert.equal(breatheScore(null), null);
+});
+
+test("diaryStreak counts back from the latest day", () => {
+  const e = ["2026-12-10", "2026-12-12", "2026-12-13", "2026-12-14"].map((date) => ({ date }));
+  assert.equal(diaryStreak(e), 3);
+  assert.equal(diaryStreak([]), 0);
+});
+
+test("diaryInsights spots worse days with poorer air", () => {
+  const e = [
+    { date: "2026-12-10", feeling: 0, level: 0 }, { date: "2026-12-11", feeling: 0, level: 0 }, { date: "2026-12-12", feeling: 0, level: 0 },
+    { date: "2026-12-13", feeling: 2, level: 2 }, { date: "2026-12-14", feeling: 2, level: 2 }, { date: "2026-12-15", feeling: 1, level: 1 },
+  ];
+  assert.match(diaryInsights(e).message, /felt worse/);
+  assert.match(diaryInsights(e.slice(0, 2)).message, /Log 3 more days/);
+});

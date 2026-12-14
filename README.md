@@ -4,13 +4,18 @@
 
 **Try it live:** https://marksheininwork-netizen.github.io/breathe-easy/
 
-Breathe Easy is a small web app for students with asthma or pollen allergies. Pick what you need to watch out for, search for your town, and it shows:
+Breathe Easy is a daily air and asthma companion for students with asthma or pollen allergies. It turns air quality, weather and pollen forecasts into plain answers a student can act on, helps them plan activities around the cleanest air, and lets them track how they feel.
 
-- **Right now:** one clear level (Low, Moderate, High or Very high) and what is driving it, such as air quality, cold air or pollen.
-- **Best time to be outside:** the longest stretch of today with the lowest level, so you can plan a walk, practice or PE.
-- **Your school day:** the level for the walk to school, lunch and recess, and after school, using the start, lunch and end times the student picks.
-- **Hour by hour:** a simple bar for every hour left today, with the level written out, not only shown in color.
-- **Tips for today:** short, practical advice that changes with the forecast, like taking indoor PE on a bad air day or wearing a scarf in cold air.
+### What it does
+
+- **Today:** a 0 to 100 breathe score, one clear level (Low, Moderate, High or Very high), a plain verdict ("Take it easier"), what's driving it, weather now, the best time to be outside, a school-day timeline, a 24-hour chart (level, AQI, temperature or UV), tips, seven pollutants explained, and pollen by type.
+- **Week:** a 5-day outlook with peak AQI, temperatures, UV, rain and the best window each day.
+- **Plan:** pick an activity (walk, recess, PE, run or bike, park, study outside) and get the best time slot today and the next two days. Hard exercise counts one level stricter.
+- **Diary:** a 10-second daily check-in (feeling, symptoms, reliever puffs, note) saved with that day's air level. It shows streaks and finds patterns, like feeling worse on poorer air days. Export to CSV or print.
+- **Learn:** 9 short explainers and your own asthma action plan (green, yellow and red zones), saved on your device and printable.
+- **Everywhere:** light and dark themes, three text sizes, °C or °F, saved places, a welcome setup, installable as an app, works offline, keyboard and screen-reader friendly.
+
+See the full list and what's next on the [roadmap](https://marksheininwork-netizen.github.io/breathe-easy/roadmap.html).
 
 Built for **Ryze Hacks 2026**, track: **Student Wellbeing and Productivity**.
 
@@ -28,7 +33,7 @@ Asthma is one of the most common long-term conditions in school-age children, an
    - **UV:** WHO UV index scale. UV doesn't affect breathing, so it can raise the overall level to Moderate at most, but sun tips still show.
 3. The overall level for an hour is the highest of its factors. The page then finds the best window, the school day periods and the tips from those hourly scores.
 
-Everything runs in the browser. There is no account, no server and no tracking. Your choices and place are saved only in your browser's local storage. If you use "Use my location", the coordinates are rounded to about 1 km before they are sent to Open-Meteo.
+Everything runs in the browser. There is no account, no server and no tracking. Your settings, places, diary and action plan are saved only in your browser's local storage. If you use "Use my location", the coordinates are rounded to about 1 km before they are sent to Open-Meteo.
 
 ## Run it
 
@@ -47,7 +52,7 @@ Then open the address in a browser. Opening `index.html` straight from disk won'
 npm test
 ```
 
-The tests cover the risk bands, the best-window search, the school day periods, the tips, and the data merging with a fake network, so they run offline.
+The tests (22) cover the risk bands, the best-window and activity-slot search, the school day periods, the tips, the daily summaries, the diary insights and streaks, and the data merging with a fake network, so they run offline.
 
 ## Limits
 
@@ -58,8 +63,7 @@ The tests cover the risk bands, the best-window search, the school day periods, 
 ## Next ideas
 
 - A pollen source for North America.
-- Let students mark their PE days.
-- A morning notification with the day's level and best window.
+- See the [roadmap](roadmap.html) for everything planned.
 - Languages other than English.
 
 ## Data and credits
@@ -67,3 +71,7 @@ The tests cover the risk bands, the best-window search, the school day periods, 
 Weather and air quality data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), with air quality from the Copernicus Atmosphere Monitoring Service (CAMS) ensemble.
 
 Built during Ryze Hacks 2026, December 10 to 17, 2026.
+
+## Use of AI
+
+Claude (by Anthropic) was used as an AI coding assistant to write the code, tests and text. The idea, features and design choices were reviewed and directed by the student.

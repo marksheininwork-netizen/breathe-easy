@@ -2,100 +2,298 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Breathe Easy: air, pollen and UV for students with asthma or allergies</title>
-    <meta
-      name="description"
-      content="See when the air is easiest to breathe today, with simple tips for students with asthma or allergies."
-    />
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Breathe Easy · Air and asthma companion for students</title>
+    <meta name="description" content="Breathe Easy shows students with asthma or allergies when the air is easiest to breathe, plans their activities around it and helps them track how they feel." />
+    <meta name="theme-color" content="#1f7a5a" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon.svg" />
+    <link rel="manifest" href="manifest.webmanifest" />
     <link rel="stylesheet" href="css/style.css" />
   </head>
   <body>
-    <a class="skip" href="#main">Skip to today's air</a>
-    <header class="top">
-      <h1>Breathe Easy</h1>
-      <p class="tagline">When is the air easiest to breathe today?</p>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="appbar">
+      <a class="brand" href="#today" aria-label="Breathe Easy home">
+        <img src="icon.svg" alt="" width="30" height="30" />
+        <span>Breathe Easy</span>
+      </a>
+      <button class="place-btn" id="place-btn" type="button" aria-haspopup="dialog">
+        <span aria-hidden="true">📍</span> <span id="place-name">Choose a place</span> <span class="caret" aria-hidden="true">▾</span>
+      </button>
+      <button class="icon-btn" id="settings-btn" type="button" aria-label="Settings" aria-haspopup="dialog">⚙️</button>
     </header>
 
+    <nav class="tabs" aria-label="Sections">
+      <a href="#today" data-tab="today"><span aria-hidden="true">🌿</span>Today</a>
+      <a href="#week" data-tab="week"><span aria-hidden="true">📅</span>Week</a>
+      <a href="#plan" data-tab="plan"><span aria-hidden="true">🗺️</span>Plan</a>
+      <a href="#diary" data-tab="diary"><span aria-hidden="true">📓</span>Diary</a>
+      <a href="#learn" data-tab="learn"><span aria-hidden="true">💡</span>Learn</a>
+    </nav>
+
     <main id="main">
-      <section class="panel" aria-labelledby="setup-title">
-        <h2 id="setup-title">About you</h2>
-        <fieldset class="chips">
-          <legend>What should I look out for?</legend>
-          <label class="chip"><input type="checkbox" id="asthma" checked /> Asthma</label>
-          <label class="chip"><input type="checkbox" id="allergies" checked /> Pollen allergy</label>
-        </fieldset>
-
-        <fieldset class="times">
-          <legend>Your school day</legend>
-          <label>Starts <select id="school-start"></select></label>
-          <label>Lunch <select id="school-lunch"></select></label>
-          <label>Ends <select id="school-end"></select></label>
-        </fieldset>
-
-        <form id="search" class="search" role="search">
-          <label for="place">Where are you?</label>
-          <div class="search-row">
-            <input id="place" name="place" type="search" autocomplete="off" placeholder="City or town, e.g. Brooklyn" />
-            <button type="submit">Search</button>
-          </div>
-          <button type="button" id="locate" class="link-button">Use my location</button>
-        </form>
-        <ul id="places" class="places" aria-label="Matching places"></ul>
-      </section>
-
       <p id="status" class="status" role="status" aria-live="polite"></p>
 
-      <section id="today" class="today" hidden aria-labelledby="now-title">
-        <div id="now" class="now-card">
-          <p class="where" id="where"></p>
-          <h2 id="now-title">Right now: <span id="now-level"></span></h2>
-          <p id="now-summary" class="now-summary"></p>
-          <ul id="factors" class="factors" aria-label="What makes up today's level"></ul>
+      <!-- TODAY -->
+      <section id="view-today" class="view" data-view="today" aria-labelledby="today-h">
+        <h1 id="today-h" class="sr-only">Today</h1>
+        <div id="empty" class="empty card">
+          <div class="empty-art" aria-hidden="true">🌬️</div>
+          <h2>When is the air easiest to breathe?</h2>
+          <p>Pick your town to see today's air, the best time to be outside, and tips made for students with asthma or allergies.</p>
+          <button class="btn primary" type="button" data-open="place">Find my town</button>
         </div>
 
-        <div class="panel">
-          <h2>Best time to be outside</h2>
-          <p id="best" class="best"></p>
-        </div>
+        <div id="today-content" hidden>
+          <article class="hero card" id="hero">
+            <div class="gauge" id="gauge" role="img" aria-label=""></div>
+            <div class="hero-text">
+              <p class="eyebrow" id="hero-when"></p>
+              <h2 class="hero-level"><span id="hero-level"></span></h2>
+              <p class="hero-verdict"><strong id="verdict-title"></strong> <span id="verdict-text"></span></p>
+              <ul class="factor-chips" id="factors" aria-label="What makes up the level right now"></ul>
+            </div>
+          </article>
 
-        <div class="panel">
-          <h2>Your school day</h2>
-          <ul id="school" class="school"></ul>
-        </div>
+          <div class="weather-row card" id="weather-row" aria-label="Weather right now"></div>
 
-        <div class="panel">
-          <h2>Hour by hour</h2>
-          <ol id="hours" class="hours" aria-label="Hour by hour levels for the rest of today"></ol>
-          <ul class="legend" aria-hidden="true">
-            <li><span class="dot l0"></span> Low</li>
-            <li><span class="dot l1"></span> Moderate</li>
-            <li><span class="dot l2"></span> High</li>
-            <li><span class="dot l3"></span> Very high</li>
-          </ul>
-        </div>
+          <div class="grid two">
+            <article class="card">
+              <h2 class="card-h">⏰ Best time to be outside</h2>
+              <p class="big" id="best"></p>
+              <p class="muted small" id="best-sub"></p>
+              <a class="btn small" href="#plan">Plan an activity →</a>
+            </article>
+            <article class="card">
+              <h2 class="card-h">🎒 Your school day</h2>
+              <ol class="timeline" id="school"></ol>
+            </article>
+          </div>
 
-        <div class="panel">
-          <h2>Tips for today</h2>
-          <ul id="tips" class="tips"></ul>
-          <p id="pollen-note" class="note" hidden>
-            Pollen forecasts are only available for Europe right now, so pollen isn't counted for this place.
-          </p>
+          <article class="card">
+            <div class="card-head">
+              <h2 class="card-h">📈 Next 24 hours</h2>
+              <div class="seg" role="radiogroup" aria-label="Chart shows">
+                <button type="button" role="radio" aria-checked="true" data-metric="level">Level</button>
+                <button type="button" role="radio" aria-checked="false" data-metric="us_aqi">AQI</button>
+                <button type="button" role="radio" aria-checked="false" data-metric="temperature_2m">Temp</button>
+                <button type="button" role="radio" aria-checked="false" data-metric="uv_index">UV</button>
+              </div>
+            </div>
+            <div id="chart" class="chart"></div>
+            <p class="chart-readout" id="chart-readout" aria-live="polite"></p>
+            <ul class="legend" aria-hidden="true">
+              <li><span class="dot l0"></span>Low</li>
+              <li><span class="dot l1"></span>Moderate</li>
+              <li><span class="dot l2"></span>High</li>
+              <li><span class="dot l3"></span>Very high</li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <h2 class="card-h">💬 Tips for today</h2>
+            <ul class="tips" id="tips"></ul>
+            <p id="pollen-note" class="note" hidden>Pollen forecasts are only available for Europe right now, so pollen isn't counted for this place.</p>
+          </article>
+
+          <article class="card">
+            <h2 class="card-h">🔬 What's in the air</h2>
+            <p class="muted small">Tap a pollutant to learn what it is.</p>
+            <div class="pollutants" id="pollutants"></div>
+          </article>
+
+          <article class="card" id="pollen-card" hidden>
+            <h2 class="card-h">🌼 Pollen</h2>
+            <div class="pollutants" id="pollen"></div>
+          </article>
+
+          <div class="actions">
+            <button class="btn" type="button" id="share-btn">📤 Share today's air</button>
+            <button class="btn" type="button" id="refresh-btn">🔄 Refresh</button>
+          </div>
+          <p class="muted small center" id="updated"></p>
         </div>
+      </section>
+
+      <!-- WEEK -->
+      <section id="view-week" class="view" data-view="week" aria-labelledby="week-h" hidden>
+        <h1 id="week-h" class="view-h">The next 5 days</h1>
+        <p class="muted">The worst level between 7 AM and 9 PM each day, and the best time to be outside.</p>
+        <ol class="days" id="days"></ol>
+      </section>
+
+      <!-- PLAN -->
+      <section id="view-plan" class="view" data-view="plan" aria-labelledby="plan-h" hidden>
+        <h1 id="plan-h" class="view-h">Plan an activity</h1>
+        <p class="muted">Pick what you want to do. Hard exercise counts as one level stricter, because you breathe in much more air.</p>
+        <div class="activity-grid" id="activities" role="radiogroup" aria-label="Activity"></div>
+        <article class="card plan-result" id="plan-result" aria-live="polite"></article>
+
+        <article class="card">
+          <h2 class="card-h">🎒 My school times</h2>
+          <div class="times">
+            <label>Starts <select id="school-start"></select></label>
+            <label>Lunch <select id="school-lunch"></select></label>
+            <label>Ends <select id="school-end"></select></label>
+          </div>
+        </article>
+      </section>
+
+      <!-- DIARY -->
+      <section id="view-diary" class="view" data-view="diary" aria-labelledby="diary-h" hidden>
+        <h1 id="diary-h" class="view-h">Symptom diary</h1>
+        <p class="muted">A quick daily check-in. Breathe Easy saves the day's air level with it, so you can see what affects you. Everything stays on this device.</p>
+
+        <form class="card diary-form" id="diary-form">
+          <h2 class="card-h" id="diary-date"></h2>
+          <fieldset>
+            <legend>How are you breathing today?</legend>
+            <div class="feelings" id="feelings"></div>
+          </fieldset>
+          <fieldset>
+            <legend>Any symptoms?</legend>
+            <div class="chips" id="symptoms"></div>
+          </fieldset>
+          <label class="field">Reliever inhaler puffs today
+            <span class="stepper">
+              <button type="button" id="puff-minus" aria-label="One less">−</button>
+              <output id="puffs">0</output>
+              <button type="button" id="puff-plus" aria-label="One more">+</button>
+            </span>
+          </label>
+          <label class="field">Note (optional)
+            <input type="text" id="diary-note" maxlength="140" placeholder="e.g. ran in PE, felt tight after" />
+          </label>
+          <button class="btn primary" type="submit">Save today</button>
+          <p class="muted small" id="diary-saved" role="status"></p>
+        </form>
+
+        <article class="card">
+          <h2 class="card-h">🔎 Your patterns</h2>
+          <div class="stats" id="stats"></div>
+          <p id="insight"></p>
+          <div id="insight-bars" class="insight-bars"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <h2 class="card-h">🗂️ History</h2>
+            <span>
+              <button class="btn small" type="button" id="export-btn">Export CSV</button>
+              <button class="btn small" type="button" id="print-diary-btn">Print</button>
+            </span>
+          </div>
+          <ol class="history" id="history"></ol>
+        </article>
+      </section>
+
+      <!-- LEARN -->
+      <section id="view-learn" class="view" data-view="learn" aria-labelledby="learn-h" hidden>
+        <h1 id="learn-h" class="view-h">Learn</h1>
+        <div class="learn" id="learn"></div>
+
+        <article class="card action-plan" id="action-plan">
+          <div class="card-head">
+            <h2 class="card-h">📝 My asthma action plan</h2>
+            <button class="btn small" type="button" id="print-plan-btn">Print</button>
+          </div>
+          <p class="muted small">Copy this from the plan your doctor gave you. It's saved only on this device. Breathe Easy never gives medicine advice.</p>
+          <label class="zone z-green">🟢 Green zone: doing well<textarea id="plan-green" rows="2" placeholder="What I take every day, even when I feel fine"></textarea></label>
+          <label class="zone z-yellow">🟡 Yellow zone: getting worse<textarea id="plan-yellow" rows="2" placeholder="What to do when I cough, wheeze or feel tight"></textarea></label>
+          <label class="zone z-red">🔴 Red zone: medical alert<textarea id="plan-red" rows="2" placeholder="What to do and who to call"></textarea></label>
+          <label class="field">Emergency contact<input type="text" id="plan-contact" placeholder="Name and phone" /></label>
+        </article>
+
+        <article class="card">
+          <h2 class="card-h">🚀 What's coming next</h2>
+          <p>Breathe Easy is just getting started. See everything we've built and what's planned.</p>
+          <a class="btn" href="roadmap.html">See the roadmap →</a>
+        </article>
       </section>
     </main>
 
     <footer class="foot">
-      <p>
-        Breathe Easy gives general information, not medical advice. If your symptoms get worse, follow your asthma
-        action plan and talk to a parent, school nurse or doctor. In an emergency, call your local emergency number.
-      </p>
-      <p>
-        Weather and air quality data by <a href="https://open-meteo.com/">Open-Meteo.com</a>, with air quality from
-        the Copernicus Atmosphere Monitoring Service (CAMS).
-      </p>
+      <p>Breathe Easy gives general information, not medical advice. If your symptoms get worse, follow your asthma action plan and tell a parent, school nurse or doctor. In an emergency, call your local emergency number.</p>
+      <p>Weather and air quality by <a href="https://open-meteo.com/">Open-Meteo.com</a>, with air quality from the Copernicus Atmosphere Monitoring Service. · <a href="roadmap.html">Roadmap</a> · <a href="https://github.com/marksheininwork-netizen/breathe-easy">Source code</a></p>
     </footer>
+
+    <!-- PLACE DIALOG -->
+    <dialog id="place-dialog" class="sheet" aria-labelledby="place-h">
+      <form method="dialog" class="sheet-head">
+        <h2 id="place-h">Choose a place</h2>
+        <button class="icon-btn" value="close" aria-label="Close">✕</button>
+      </form>
+      <form id="search" class="search" role="search">
+        <label for="place" class="sr-only">City or town</label>
+        <input id="place" name="place" type="search" autocomplete="off" placeholder="City or town, e.g. Brooklyn" />
+        <button class="btn primary" type="submit">Search</button>
+      </form>
+      <button type="button" id="locate" class="btn ghost">📍 Use my location</button>
+      <p id="place-status" class="muted small" role="status" aria-live="polite"></p>
+      <ul id="places" class="list" aria-label="Matching places"></ul>
+      <h3 class="list-h">Saved places</h3>
+      <ul id="saved-places" class="list" aria-label="Saved places"></ul>
+      <p class="muted small" id="saved-empty">Tap ☆ next to a place to save it, like home, school or a grandparent's house.</p>
+    </dialog>
+
+    <!-- SETTINGS DIALOG -->
+    <dialog id="settings-dialog" class="sheet" aria-labelledby="settings-h">
+      <form method="dialog" class="sheet-head">
+        <h2 id="settings-h">Settings</h2>
+        <button class="icon-btn" value="close" aria-label="Close">✕</button>
+      </form>
+      <fieldset class="setting">
+        <legend>What should I look out for?</legend>
+        <label class="switch"><input type="checkbox" id="asthma" /> <span>Asthma</span></label>
+        <label class="switch"><input type="checkbox" id="allergies" /> <span>Pollen allergy</span></label>
+      </fieldset>
+      <fieldset class="setting">
+        <legend>Temperature</legend>
+        <div class="seg" role="radiogroup" id="units">
+          <button type="button" role="radio" data-units="c">°C</button>
+          <button type="button" role="radio" data-units="f">°F</button>
+        </div>
+      </fieldset>
+      <fieldset class="setting">
+        <legend>Theme</legend>
+        <div class="seg" role="radiogroup" id="theme">
+          <button type="button" role="radio" data-theme="system">Auto</button>
+          <button type="button" role="radio" data-theme="light">Light</button>
+          <button type="button" role="radio" data-theme="dark">Dark</button>
+        </div>
+      </fieldset>
+      <fieldset class="setting">
+        <legend>Text size</legend>
+        <div class="seg" role="radiogroup" id="textsize">
+          <button type="button" role="radio" data-size="1">A</button>
+          <button type="button" role="radio" data-size="1.15">A+</button>
+          <button type="button" role="radio" data-size="1.3">A++</button>
+        </div>
+      </fieldset>
+      <fieldset class="setting">
+        <legend>Your data</legend>
+        <p class="muted small">Everything is stored only in this browser. There's no account and no tracking.</p>
+        <button type="button" class="btn danger" id="reset-btn">Delete all my data</button>
+      </fieldset>
+      <p class="muted small">Breathe Easy v2.0 · Built for Ryze Hacks 2026</p>
+    </dialog>
+
+    <!-- WELCOME DIALOG -->
+    <dialog id="welcome-dialog" class="sheet welcome" aria-labelledby="welcome-h">
+      <div class="welcome-art" aria-hidden="true">🌿</div>
+      <h2 id="welcome-h">Welcome to Breathe Easy</h2>
+      <p>Your daily air companion for asthma and allergies. Let's set it up in 10 seconds.</p>
+      <fieldset class="setting">
+        <legend>What should I look out for?</legend>
+        <label class="switch"><input type="checkbox" id="w-asthma" checked /> <span>Asthma</span></label>
+        <label class="switch"><input type="checkbox" id="w-allergies" checked /> <span>Pollen allergy</span></label>
+      </fieldset>
+      <button class="btn primary wide" type="button" id="welcome-go">Find my town →</button>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
     <script type="module" src="js/app.js"></script>
   </body>

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Roadmap · Breathe Easy</title>
+    <meta name="description" content="Everything Breathe Easy does today, and what's planned next." />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="css/style.css" />
+    <style>
+      body { padding-bottom: 24px; }
+      .hero-r { text-align: center; padding: 36px 20px 8px; }
+      .hero-r h1 { font-size: clamp(2rem, 5vw, 3rem); letter-spacing: -0.04em; margin: 0; }
+      .hero-r p { color: var(--muted); max-width: 620px; margin: 10px auto 0; font-size: 1.05rem; }
+      .counts { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 18px 0 4px; }
+      .counts .stat { min-width: 140px; }
+      .phase { display: grid; gap: 12px; }
+      .phase h2 { margin: 0; font-size: 1.25rem; letter-spacing: -0.02em; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+      .badge { font-size: 0.72rem; font-weight: 800; padding: 3px 10px; border-radius: 99px; text-transform: uppercase; letter-spacing: 0.06em; }
+      .b-done { background: var(--l0-bg); color: var(--l0); }
+      .b-next { background: var(--brand-soft); color: var(--brand-2); }
+      .b-later { background: var(--card-2); color: var(--muted); border: 1px solid var(--line); }
+      .groups { display: grid; gap: 12px; }
+      @media (min-width: 760px) { .groups { grid-template-columns: 1fr 1fr; } }
+      .group h3 { margin: 0 0 8px; font-size: 0.95rem; }
+      .group ul { margin: 0; padding-left: 1.1em; color: var(--muted); font-size: 0.9rem; display: grid; gap: 4px; }
+      .group li::marker { color: var(--brand); }
+      .done li::marker { content: "✓  "; color: var(--l0); font-weight: 800; }
+    </style>
+  </head>
+  <body>
+    <header class="appbar">
+      <a class="brand" href="./"><img src="icon.svg" alt="" width="30" height="30" /><span>Breathe Easy</span></a>
+      <a class="btn small" style="margin-left:auto" href="./">Open the app →</a>
+    </header>
+    <main>
+      <section class="hero-r">
+        <h1>Roadmap</h1>
+        <p>Breathe Easy helps students with asthma and allergies plan their day around the air. Here's everything it does today, and where it's going next.</p>
+        <div class="counts">
+          <div class="stat card"><b id="n-done">0</b><span>Features live now</span></div>
+          <div class="stat card"><b id="n-planned">0</b><span>Features planned</span></div>
+        </div>
+      </section>
+      <div id="phases" class="view"></div>
+    </main>
+    <footer class="foot">
+      <p>Have an idea? Open an issue on <a href="https://github.com/marksheininwork-netizen/breathe-easy/issues">GitHub</a>. Breathe Easy gives general information, not medical advice.</p>
+    </footer>
+    <script>
+      const theme = (() => { try { return JSON.parse(localStorage.getItem("breathe-easy:v2") || "{}").theme || "system"; } catch { return "system"; } })();
+      document.documentElement.dataset.theme = theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+
+      const PHASES = [
+        { title: "Live now · v2.0", badge: ["b-done", "Shipped"], done: true, groups: {
+          "Today screen": ["Breathe score gauge (0 to 100)", "One clear level: Low, Moderate, High or Very high", "Plain-language verdict: go for it, take it easier, keep it short, stay in", "What's driving the level, as colored chips", "Weather now: temperature, feels like, wind, rain chance", "Best time to be outside today (or tomorrow late at night)", "School day timeline: walk to school, lunch and recess, after school", "24-hour chart you can switch between level, AQI, temperature and UV", "Tap or hover the chart to read any hour; arrow keys work too", "Tips that change with the forecast", "Seven pollutants explained: PM2.5, PM10, ozone, NO₂, SO₂, CO, dust", "Pollen by type (alder, birch, olive, grass, mugwort, ragweed) in Europe", "Share today's air with a parent or coach", "Auto refresh when you come back after 30 minutes"],
+          "Risk model": ["Students with asthma treated as a sensitive group (stricter AQI bands)", "Cold air and hot, humid air counted as asthma triggers", "Pollen banded like the US National Allergy Bureau scale", "UV on the WHO scale, never raising breathing risk above Moderate", "Hard exercise counted one level stricter", "Automated tests for every rule (22 tests)"],
+          "Week and planning": ["5-day outlook with the worst daytime level", "Peak AQI, temperatures, UV and rain for each day", "Best window for each day", "Activity planner with 6 activities (walk, recess, PE, run or bike, park, study outside)", "Best time slot for your activity today and the next 2 days", "Your own school start, lunch and end times"],
+          "Symptom diary": ["One-tap daily check-in: good, okay or rough", "8 symptom tags (cough, wheeze, tight chest and more)", "Reliever inhaler puff counter", "Short note for each day", "Saves that day's air level with your entry", "Day streak, days logged and puffs in the last 7 days", "Pattern finder: do you feel worse on poorer air days?", "History with edit and delete", "Export to CSV for a doctor visit", "Print your diary"],
+          "Learn and safety": ["9 short explainers: flares, AQI, ozone, cold air, pollen, exercise, home air, action plans, emergencies", "Your own asthma action plan (green, yellow, red zones) saved on your device", "Print your action plan", "Clear 'not medical advice' and emergency guidance everywhere"],
+          "Design, access and privacy": ["Brand-new design for phone, tablet and laptop", "Light, dark and automatic theme", "Three text sizes", "°C or °F", "Search any town, or use your location (rounded to about 1 km)", "Save up to 8 places (home, school, family)", "Welcome setup in 10 seconds", "Installable as an app on your phone", "Works offline with the last forecast", "Screen-reader labels, keyboard support, levels written out (not only color)", "Reduced-motion support", "No account, no server, no tracking", "Delete all your data in one tap"],
+        } },
+        { title: "Next · winter 2027", badge: ["b-next", "In progress"], groups: {
+          "Alerts": ["Morning summary notification", "Alert when the air turns High", "Pollen season start alert", "Quiet hours", "Reminder to do the diary check-in"],
+          "Data": ["Pollen for North America", "Wildfire smoke layer", "Air quality map around you", "Station readings next to the forecast", "Thunderstorm asthma warning", "Mold spore levels", "Indoor air tips by season"],
+          "Diary": ["Peak flow meter log", "Charts of symptoms over months", "Monthly report for doctor visits (PDF)", "Link diary entries to activities", "Medication reminders you set yourself", "Trigger notes (pets, dust, smoke, exercise)"],
+          "School": ["PE days on your calendar", "Share the day's level with a coach", "Teacher view for a whole class", "School nurse summary card", "Field trip planner"],
+        } },
+        { title: "Later · 2027 and beyond", badge: ["b-later", "Planned"], groups: {
+          "More languages": ["Spanish", "Chinese", "Bengali", "Haitian Creole", "Arabic", "Russian", "French", "Hindi"],
+          "Accessibility": ["Read-aloud mode", "High-contrast theme", "Dyslexia-friendly font", "Simple mode for younger kids", "Voice check-in"],
+          "Smarter planning": ["Personal risk score that learns from your diary", "Walking route with the cleanest air", "Calendar sync for practices and games", "Travel mode for trips", "Weekly planning email for parents"],
+          "Platform": ["Home-screen widget", "Smartwatch glance", "Sync between devices (opt-in, encrypted)", "Family sharing", "Open data export"],
+          "Community": ["Report smoke or smells near you", "Clean-air challenges with friends", "Student ambassador program", "Partner with school nurses for feedback"],
+        } },
+      ];
+
+      const el = (t, cls, text) => { const n = document.createElement(t); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
+      let done = 0, planned = 0;
+      const root = document.getElementById("phases");
+      for (const p of PHASES) {
+        const sec = el("section", "phase card");
+        const h = el("h2", "", p.title);
+        h.append(el("span", `badge ${p.badge[0]}`, p.badge[1]));
+        const groups = el("div", "groups");
+        for (const [name, items] of Object.entries(p.groups)) {
+          const g = el("div", `group${p.done ? " done" : ""}`);
+          g.append(el("h3", "", name));
+          const ul = el("ul");
+          items.forEach((i) => ul.append(el("li", "", i)));
+          g.append(ul);
+          groups.append(g);
+          if (p.done) done += items.length; else planned += items.length;
+        }
+        sec.append(h, groups);
+        root.append(sec);
+      }
+      document.getElementById("n-done").textContent = done;
+      document.getElementById("n-planned").textContent = planned;
+    </script>
+  </body>
+</html>

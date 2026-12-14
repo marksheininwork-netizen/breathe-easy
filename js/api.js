@@ -7,8 +7,13 @@ const GEO_URL = "https://geocoding-api.open-meteo.com/v1/search";
 const AIR_URL = "https://air-quality-api.open-meteo.com/v1/air-quality";
 const WEATHER_URL = "https://api.open-meteo.com/v1/forecast";
 
-const AIR_VARS = ["us_aqi", "pm2_5", "ozone", "uv_index", ...Object.keys(POLLEN)];
-const WEATHER_VARS = ["temperature_2m", "relative_humidity_2m"];
+export const AIR_VARS = [
+  "us_aqi", "pm2_5", "pm10", "ozone", "nitrogen_dioxide", "sulphur_dioxide", "carbon_monoxide", "dust", "uv_index",
+  ...Object.keys(POLLEN),
+];
+export const WEATHER_VARS = [
+  "temperature_2m", "relative_humidity_2m", "apparent_temperature", "precipitation_probability", "wind_speed_10m", "weather_code",
+];
 
 async function getJson(url, fetchImpl) {
   const res = await fetchImpl(url);
@@ -60,7 +65,7 @@ export async function getForecast({ latitude, longitude }, fetchImpl = fetch) {
     latitude: String(latitude),
     longitude: String(longitude),
     timezone: "auto",
-    forecast_days: "2",
+    forecast_days: "5",
   };
   const [air, weather] = await Promise.all([
     getJson(`${AIR_URL}?${new URLSearchParams({ ...common, hourly: AIR_VARS.join(",") })}`, fetchImpl),
