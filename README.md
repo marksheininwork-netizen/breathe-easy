@@ -2,6 +2,8 @@
 
 **When is the air easiest to breathe today?**
 
+**Try it live:** https://marksheininwork-netizen.github.io/breathe-easy/
+
 Breathe Easy is a small web app for students with asthma or pollen allergies. Pick what you need to watch out for, search for your town, and it shows:
 
 - **Right now:** one clear level (Low, Moderate, High or Very high) and what is driving it, such as air quality, cold air or pollen.
