@@ -2,10 +2,10 @@ import {
   LEVELS, hourRisk, hourOf, dateOf, bestWindow, periodLevels, tips, schoolDay, DEFAULT_SCHOOL, POLLEN,
   ACTIVITIES, bestSlot, levelForEffort, verdict, dailySummaries, breatheScore, diaryInsights,
 } from "./risk.js";
-import { searchPlaces, getForecast, localHourIso } from "./api.js";
+import { searchPlaces, getForecast, localHourIso } from "./api.js?v=checkpoint-20261226";
 import { POLLUTANTS, pollutantLevel, weatherOf, LEARN, FEELINGS, SYMPTOMS } from "./content.js";
 import { drawGauge, drawHourChart } from "./chart.js";
-import { coverage, candidateSlots, compareSlots, MAX_AGE_MS } from "./compare.js";
+import { coverage, candidateSlots, compareSlots, MAX_AGE_MS } from "./compare.js?v=checkpoint-20261226";
 
 const $ = (id) => document.getElementById(id);
 const STORE = "breathe-easy:v2";
