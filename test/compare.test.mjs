@@ -1,0 +1,13 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {coverage,slotAQI,candidateSlots,compareSlots,MAX_AGE_MS} from "../js/compare.js";
+const d="2026-12-26T", now=d+"10:00", stamp=Date.UTC(2026,11,26,10);
+const h = (n,v)=>({time:d+String(n).padStart(2,"0")+":00",us_aqi:v});
+const hours=[h(10,40),h(11,45),h(12,60),h(13,32),h(14,30),h(15,null),h(16,25),h(17,25)];
+test("missing current AQI is not treated as available",()=>{assert.equal(coverage([h(10,null)],now,stamp,stamp),"missing");assert.equal(coverage([h(9,40)],now,stamp,stamp),"missing");});
+test("stale and future capture timestamps are rejected",()=>{assert.equal(coverage(hours,now,stamp,stamp+MAX_AGE_MS),"stale");assert.equal(coverage(hours,now,stamp+1,stamp),"stale");assert.equal(coverage(hours,now,stamp,stamp),"available");});
+test("window must be future and completely covered",()=>{assert.equal(slotAQI(hours,now,1,now),null);assert.equal(slotAQI(hours,d+"14:00",2,now),null);assert.equal(slotAQI(hours,d+"22:00",1,now),null);assert.equal(slotAQI(hours,d+"11:00",2,now).peak,60);});
+test("compare selects lower peak, not average",()=>{const r=compareSlots(hours,d+"11:00",d+"13:00",2,now);assert.equal(r.preferred,"B");assert.equal(r.first.mean,53);assert.equal(r.second.peak,32);});
+test("tie and same selection do not imply a winner",()=>{const r=compareSlots([h(11,25),h(12,25)],d+"11:00",d+"12:00",1,now);assert.equal(r.preferred,null);assert.match(r.reason,/Same peak/);assert.equal(compareSlots(hours,d+"11:00",d+"11:00",1,now).preferred,null);});
+test("missing hours and gaps are never offered for two-hour comparison",()=>{const slots=candidateSlots(hours,2,now);assert.deepEqual(slots.map(x=>x.start),[d+"11:00",d+"12:00",d+"13:00",d+"16:00"]);});
+test("unknown values and invalid duration are rejected",()=>{assert.equal(slotAQI([h(11,NaN)],d+"11:00",1,now),null);assert.equal(slotAQI(hours,d+"11:00",0,now),null);});

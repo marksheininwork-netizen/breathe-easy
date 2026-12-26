@@ -5,6 +5,7 @@ import {
 import { searchPlaces, getForecast, localHourIso } from "./api.js";
 import { POLLUTANTS, pollutantLevel, weatherOf, LEARN, FEELINGS, SYMPTOMS } from "./content.js";
 import { drawGauge, drawHourChart } from "./chart.js";
+import { coverage, candidateSlots, compareSlots, MAX_AGE_MS } from "./compare.js";
 
 const $ = (id) => document.getElementById(id);
 const STORE = "breathe-easy:v2";
@@ -151,17 +152,37 @@ async function choosePlace(p) {
 }
 
 // ---------- forecast ----------
+let refreshSequence = 0;
+function clearForecast(message) {
+  state.forecast = null; state.computed = null; state.fetchedAt = null;
+  $("today-content").hidden = true;
+  $("empty").hidden = false;
+  $("days").replaceChildren(make("li", {class:"card muted",text:"Forecast unavailable. Refresh before using the weekly outlook."}));
+  $("plan-result").replaceChildren(make("p", {class:"muted",text:"No current forecast available. Refresh before planning."}));
+  renderCompare();
+  setStatus(message);
+}
 async function refresh() {
   if (!state.place) return renderEmpty();
   $("place-name").textContent = state.place.name;
-  setStatus(`Checking the air in ${state.place.name}…`);
+  $("refresh-forecast-row").hidden = false;
+  const sequence = ++refreshSequence;
+  clearForecast(`Checking the air in ${state.place.name}…`);
   try {
-    state.forecast = await getForecast(state.place);
-    state.fetchedAt = new Date();
-    setStatus("");
+    const forecast = await getForecast(state.place);
+    if (sequence !== refreshSequence) return;
+    const fetchedAt = new Date();
+    if (coverage(forecast.hours, localHourIso(forecast.timezone), fetchedAt) !== "available") {
+      clearForecast("Current air quality is missing. No activity recommendation is available. Try refreshing.");
+      return;
+    }
+    state.forecast = forecast;
+    state.fetchedAt = fetchedAt;
+    setStatus(`Forecast received ${fetchedAt.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}. Not a live air-quality measurement.`);
     renderAll();
   } catch (err) {
-    setStatus(`Couldn't get the forecast (${err.message}). Check your connection and tap Refresh.`);
+    if (sequence !== refreshSequence) return;
+    clearForecast("Forecast unavailable. Check your connection and refresh before planning.");
   }
 }
 function compute() {
@@ -181,6 +202,9 @@ function renderEmpty() {
 }
 function renderAll() {
   if (!state.forecast?.hours.length) return setStatus("No forecast came back for this place.");
+  if (coverage(state.forecast.hours,localHourIso(state.forecast.timezone),state.fetchedAt)!=="available") {
+    clearForecast("Current forecast missing or stale. Refresh before planning.");return;
+  }
   compute();
   renderToday();
   renderWeek();
@@ -218,15 +242,16 @@ function renderToday() {
   );
 
   // Best time
-  const laterToday = risks.filter((r, i) => i >= nowIdx && dateOf(r.time) === today);
+  const validAQI = new Set(hours.filter(h=>Number.isFinite(h.us_aqi)&&h.us_aqi>=0).map(h=>h.time));
+  const laterToday = risks.filter((r, i) => i >= nowIdx && dateOf(r.time) === today && validAQI.has(r.time));
   let win = bestWindow(laterToday, Math.max(7, hourOf(now.time)), 21);
   let when = "today";
   if (!win) {
-    win = bestWindow(risks.filter((r) => dateOf(r.time) > today).slice(0, 24), 7, 21);
+    win = bestWindow(risks.filter((r) => dateOf(r.time) > today).slice(0, 24).filter(r=>validAQI.has(r.time)), 7, 21);
     when = "tomorrow";
   }
   $("best").textContent = win ? `${hourLabel(win.fromHour)} – ${hourLabel(win.toHour)} ${when}` : "No daytime forecast yet";
-  $("best-sub").textContent = win ? `The level stays ${LEVELS[win.level].word} for ${win.toHour - win.fromHour} hour${win.toHour - win.fromHour > 1 ? "s" : ""}. Great for a walk, practice or PE.` : "";
+  $("best-sub").textContent = win ? `The level stays ${LEVELS[win.level].word} for ${win.toHour - win.fromHour} hour${win.toHour - win.fromHour > 1 ? "s" : ""}. This is a forecast, not a guarantee of suitable conditions.` : "";
 
   // School day
   const todayRisks = risks.filter((r) => dateOf(r.time) === today);
@@ -334,7 +359,33 @@ function renderActivities() {
     ),
   );
 }
+function renderCompare() {
+  const a = $("compare-a"), b = $("compare-b"), result = $("compare-result");
+  const previous = [a.value,b.value];
+  const now = state.forecast && localHourIso(state.forecast.timezone);
+  const duration = ACTIVITIES[state.activity].hours;
+  const days = new Set((state.computed?.days || []).filter(d=>d.date>=dateOf(now||"")).slice(0,3).map(d=>d.date));
+  const slots = now && coverage(state.forecast.hours,now,state.fetchedAt) === "available" ?
+    candidateSlots(state.forecast.hours,duration,now).filter(s=>days.has(dateOf(s.start))) : [];
+  [a,b].forEach((el,index)=>{
+    el.replaceChildren(...slots.map(slot=>make("option",{value:slot.start,text:`${shortDate(dateOf(slot.start))}, ${hourLabel(hourOf(slot.start))}`})));
+    el.disabled=slots.length<2;
+    if (slots.some(s=>s.start===previous[index])) el.value=previous[index];
+    else if(slots.length>index) el.selectedIndex=index;
+  });
+  result.textContent = slots.length<2 ? "Not enough complete future AQI windows. Refresh or choose another place." : "";
+  if(slots.length>=2) showComparison();
+}
+function showComparison() {
+  if (!state.forecast || coverage(state.forecast.hours,localHourIso(state.forecast.timezone),state.fetchedAt)!=="available") {
+    $("compare-result").textContent="Forecast missing or stale. Refresh before comparing.";return;
+  }
+  const c=compareSlots(state.forecast.hours,$("compare-a").value,$("compare-b").value,ACTIVITIES[state.activity].hours,localHourIso(state.forecast.timezone));
+  const label=(x,name)=>x?`Window ${name}: peak AQI ${Math.round(x.peak)}, average ${x.mean}. `:"";
+  $("compare-result").textContent=label(c.first,"A")+label(c.second,"B")+c.reason+" Forecasts are estimates; check local guidance.";
+}
 function renderPlan() {
+  renderCompare();
   const out = $("plan-result");
   if (!state.computed) {
     out.replaceChildren(make("p", { class: "muted", text: "Choose a place first to plan around the air." }));
@@ -343,7 +394,8 @@ function renderPlan() {
   const a = ACTIVITIES[state.activity];
   const { risks, nowIdx, today } = state.computed;
   const nowHour = hourOf(risks[nowIdx].time);
-  const strict = risks.map((r) => ({ ...r, level: levelForEffort(r.level, a.effort) }));
+  const validTimes = new Set(state.forecast.hours.filter(h=>Number.isFinite(h.us_aqi)&&h.us_aqi>=0).map(h=>h.time));
+  const strict = risks.filter(r=>validTimes.has(r.time)).map((r) => ({ ...r, level: levelForEffort(r.level, a.effort) }));
   const dates = [...new Set(strict.map((r) => dateOf(r.time)))].filter((d) => d >= today).slice(0, 3);
   const slots = dates.map((d, i) => {
     const dayRisks = strict.filter((r) => dateOf(r.time) === d && (d !== today || hourOf(r.time) >= nowHour));
@@ -548,6 +600,9 @@ function init() {
   $("locate").addEventListener("click", onLocate);
   $("share-btn").addEventListener("click", share);
   $("refresh-btn").addEventListener("click", refresh);
+  $("refresh-forecast").addEventListener("click",refresh);
+  ["compare-a","compare-b"].forEach(id=>$(id).addEventListener("change",showComparison));
+  setInterval(()=>{if(state.fetchedAt && Date.now()-state.fetchedAt>=MAX_AGE_MS)clearForecast("Forecast is over one hour old. Refresh before planning.");},30000);
   document.querySelector(".seg[aria-label='Chart shows']").addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;

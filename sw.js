@@ -1,7 +1,6 @@
-// Offline support: the app shell is cached; forecasts use the network first and
-// fall back to the last copy when offline.
-const CACHE = "breathe-easy-v2";
-const SHELL = ["./", "index.html", "roadmap.html", "css/style.css", "js/app.js", "js/risk.js", "js/api.js", "js/content.js", "js/chart.js", "icon.svg", "manifest.webmanifest"];
+// Offline support: the app shell is cached; forecasts require a network connection; cached readings are not treated as current.
+const CACHE = "breathe-easy-v3-checkpoint";
+const SHELL = ["./", "index.html", "roadmap.html", "css/style.css", "js/app.js", "js/risk.js", "js/api.js", "js/content.js", "js/chart.js", "js/compare.js", "icon.svg", "manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -11,6 +10,7 @@ self.addEventListener("activate", (e) => {
 });
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
+  if (new URL(e.request.url).origin !== self.location.origin) return;
   e.respondWith(
     fetch(e.request)
       .then((res) => {

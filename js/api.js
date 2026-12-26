@@ -16,7 +16,7 @@ export const WEATHER_VARS = [
 ];
 
 async function getJson(url, fetchImpl) {
-  const res = await fetchImpl(url);
+  const res = await fetchImpl(url, {cache:"no-store"});
   if (!res.ok) {
     let reason = `HTTP ${res.status}`;
     try {

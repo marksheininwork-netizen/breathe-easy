@@ -75,3 +75,14 @@ Built during Ryze Hacks 2026, December 10 to 17, 2026.
 ## Use of AI
 
 Claude (by Anthropic) was used as an AI coding assistant to write the code, tests and text. The idea, features and design choices were reviewed and directed by the student.
+
+## Checkpoint × Lineage update (26 December 2026)
+
+Starting point: [229405dc](https://github.com/marksheininwork-netizen/breathe-easy/commit/229405dc4b998b28b37f03b03b7e54c7ded6a50d), the existing December 14 build. This update is newly generated with ChatGPT coding assistance on December 26. The entrant should review and test before submitting; no previous work is claimed as new.
+
+- Plan now compares two future windows of equal duration with the selected activity's duration. It reports peak and average forecast US AQI, explains when the lower peak differs, and does not declare a winner on a tie.
+- Incomplete or past windows cannot be selected. If the current forecast AQI is missing, if retrieval fails, or if it was received at least an hour ago, the app clears current recommendations and presents an explicit refresh instead.
+- Forecast requests use the network without browser-cache reuse; the service worker no longer provides cached external forecast data as current. The app shell remains available offline.
+- Seven new deterministic comparison and freshness tests run offline in addition to the existing test suite.
+
+Limit: AQI is a modeled forecast and is not an individual safety or medical determination. The comparison is limited to forecast AQI and does not account for every trigger or real-time local conditions.

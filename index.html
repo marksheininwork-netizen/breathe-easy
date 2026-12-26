@@ -34,7 +34,7 @@
     </nav>
 
     <main id="main">
-      <p id="status" class="status" role="status" aria-live="polite"></p>
+      <p id="status" class="status" role="status" aria-live="polite"></p><div id="refresh-forecast-row" hidden><button class="btn small" type="button" id="refresh-forecast">Refresh forecast</button></div>
 
       <!-- TODAY -->
       <section id="view-today" class="view" data-view="today" aria-labelledby="today-h">
@@ -130,6 +130,15 @@
         <p class="muted">Pick what you want to do. Hard exercise counts as one level stricter, because you breathe in much more air.</p>
         <div class="activity-grid" id="activities" role="radiogroup" aria-label="Activity"></div>
         <article class="card plan-result" id="plan-result" aria-live="polite"></article>
+        <article class="card">
+          <h2 class="card-h">Compare two times</h2>
+          <p class="muted small">Choose two distinct future windows for your selected activity. Compare their peak and average forecast US AQI. This is not a personal safety assessment.</p>
+          <div class="grid two">
+            <label class="field">Window A <select id="compare-a" disabled></select></label>
+            <label class="field">Window B <select id="compare-b" disabled></select></label>
+          </div>
+          <div id="compare-result" class="note" role="status" aria-live="polite">Choose a place to compare forecast windows.</div>
+        </article>
 
         <article class="card">
           <h2 class="card-h">🎒 My school times</h2>
